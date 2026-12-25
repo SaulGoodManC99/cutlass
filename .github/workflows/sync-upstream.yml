@@ -1,0 +1,47 @@
+
+name: Sync Cutlass Upstream
+
+on:
+  schedule:
+    # 每天 UTC 03:17 运行（新加坡时间 11:17）
+    - cron: "17 3 * * *"
+
+  # 允许在 GitHub Actions 页面手动执行
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-cutlass-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync official main into upstream-sync
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout upstream-sync
+        uses: actions/checkout@v4
+        with:
+          ref: upstream-sync
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch official upstream
+        run: |
+          git remote add upstream https://github.com/1mrnewton/cutlass.git
+          git fetch upstream main
+
+      - name: Merge official updates
+        run: |
+          git merge --no-edit upstream/main
+
+      - name: Push synchronized branch
+        run: |
+          git push origin HEAD:upstream-sync
